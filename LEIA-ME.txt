@@ -1,0 +1,71 @@
+GERMAX — ÁREAS SEPARADAS, AUTENTICAÇÃO DE CLIENTES E MÉTRICAS
+
+ESTRUTURA
+- site-publico/: site institucional.
+- login-clientes/: cadastro e login próprios dos clientes.
+- area-cliente/: área privada; o servidor exige sessão válida.
+- login-desenvolvedores/: acesso restrito por código individual.
+- painel-desenvolvedores/: painel administrativo e métricas em tempo real.
+- shared/visitor.js: contador anônimo compartilhável.
+- server.js: servidor Node.js comum; as páginas e áreas continuam separadas.
+- data/: armazenamento persistente local de contas e métricas. NÃO publicar seu conteúdo.
+
+LOGIN DE CLIENTES
+- O primeiro acesso permite criar uma conta usando Gmail e senha GERMAX.
+- Senhas são armazenadas como hash scrypt com salt, nunca em texto puro.
+- Login verifica a conta no servidor, cria cookie HttpOnly e limita tentativas.
+- A área do cliente é servida somente com sessão válida.
+- O botão Google permanece indisponível até configurar OAuth real.
+- Este projeto ainda não possui fluxo de recuperação de senha nem verificação de posse do Gmail. Para produção, implementar verificação por e-mail, recuperação e política de privacidade.
+
+DESENVOLVEDORES
+- Defina GERMAX_ADMIN_CODE no ambiente privado da hospedagem para seu acesso administrativo.
+- Defina GERMAX_WORKER_CODES como JSON contendo cada código e o endereço HTTPS correspondente.
+- Exemplo: {"EQUIPE-A":"https://equipe-a.seudominio.com","EQUIPE-B":"https://equipe-b.seudominio.com"}
+- Os códigos e destinos ficam no servidor, não no JavaScript do navegador.
+- Os endereços de exemplo em .env.example são marcadores: substitua pelos endereços verdadeiros. Não foram fornecidos os códigos nem os URLs reais dos trabalhadores.
+
+CONTAGEM DE VISITANTES
+- O site GERMAX registra identificadores anônimos do navegador, total acumulado, visitantes do dia e atividade recente.
+- Para contabilizar também sites externos, inclua neles o script shared/visitor.js e, ANTES dele, configure:
+  <script>window.GERMAX_ANALYTICS_URL = 'https://SEU-DOMINIO-GERMAX.com';</script>
+  <script src="https://SEU-DOMINIO-GERMAX.com/shared/visitor.js"></script>
+- Cadastre a origem HTTPS de cada site externo em GERMAX_EXTERNAL_ORIGINS.
+- Cada domínio mantém seu identificador local. A mesma pessoa em domínios/dispositivos diferentes pode ser contada mais de uma vez; não há identificação pessoal.
+- Online é atividade recente e pode demorar até cerca de um minuto para expirar.
+
+CORREÇÃO DO LOGIN DOS CLIENTES
+- O cookie de sessão usa Secure somente em produção HTTPS; em desenvolvimento local ele não é marcado como Secure, evitando que o navegador descarte a sessão em HTTP.
+- O endpoint /api/health permite verificar se o servidor GERMAX está respondendo.
+- O login chama /api/client/login ou /api/client/register no mesmo domínio do site.
+- Após autenticar, encaminha para /area-cliente/index.html; o servidor verifica a sessão antes de entregar a página.
+- Se aparecer “Failed to fetch”, confirme que a aplicação completa está publicada em hospedagem que execute Node.js e que `npm start` está ativo. Não publique somente a pasta site-publico nem abra o HTML por arquivo local.
+- O domínio do site e o da API devem ser o mesmo nesta configuração. Se usar domínios separados, será necessário configurar CORS com credenciais e cookies seguros no servidor.
+
+INSTALAÇÃO LOCAL
+1. Instale Node.js LTS.
+2. Abra o terminal nesta pasta e execute: npm install
+3. Copie .env.example para .env.
+4. Substitua os códigos e URLs de exemplo por valores reais e privados.
+5. Execute: npm start
+6. Abra http://localhost:3000
+
+PUBLICAÇÃO
+- O projeto precisa de uma hospedagem que execute Node.js e mantenha armazenamento persistente para a pasta data/.
+- Configure as variáveis do .env no painel da hospedagem (não envie .env para repositório público).
+- Configure domínio e HTTPS.
+- Ainda NÃO foi publicado: não foram fornecidos provedor, domínio, credenciais de hospedagem ou URLs reais dos trabalhadores. O arquivo ZIP sozinho não coloca o servidor online.
+
+SEGURANÇA E LIMITES
+- As áreas de cliente e desenvolvedor permanecem separadas; apenas o servidor e a contagem são compartilhados.
+- Para produção com clientes reais, contratar/revisar implementação de segurança, backup, verificação de e-mail, recuperação de senha, termos e política de privacidade e armazenamento de dados apropriado.
+- Não use dados reais de clientes até concluir essa revisão e publicar em HTTPS.
+
+
+ACESSO DO PROPRIETARIO (GERADO PARA ESTA VERSAO)
+- Código: GMX-740j8hQzXa1dcCnNbLccs1iy
+- Senha: Sm4!PT*Gle-fmdtHpKOti1TEVy&9
+- Na tela de desenvolvedores, informe os dois campos para abrir o painel administrativo.
+- Trabalhadores usam somente o código individual cadastrado em GERMAX_WORKER_CODES e deixam a senha em branco.
+- O arquivo .env contém essas credenciais. Mantenha-o privado e nunca o envie para repositório público ou compartilhe com trabalhadores.
+- Para hospedagem, cadastre GERMAX_ADMIN_CODE e GERMAX_ADMIN_PASSWORD como variáveis privadas no painel do provedor.
